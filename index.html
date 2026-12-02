@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>手放しノート — 静かな夜空の108の言葉</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --sky-top: #040711;
+      --sky-mid: #0a1226;
+      --sky-low: #121e3b;
+      --text-main: #eef2ff;
+      --text-soft: rgba(226, 232, 255, 0.72);
+      --text-muted: rgba(180, 194, 235, 0.52);
+      --gold: #f5d68a;
+      --cyan: #9be7ff;
+      --panel-bg: rgba(10, 18, 38, 0.58);
+      --panel-border: rgba(165, 190, 255, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background: radial-gradient(ellipse at 50% 0%, var(--sky-low) 0%, var(--sky-mid) 48%, var(--sky-top) 100%);
+      color: var(--text-main);
+      font-family: 'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    canvas#skyCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      min-height: 100dvh;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 24px 20px 56px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 28px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      color: var(--text-main);
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      color: var(--text-muted);
+    }
+
+    .sound-btn {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      color: var(--text-soft);
+      font-family: inherit;
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      padding: 8px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      transition: all 0.25s ease;
+    }
+
+    .sound-btn:hover {
+      border-color: rgba(245, 214, 138, 0.45);
+      color: var(--gold);
+    }
+
+    .sound-btn.muted {
+      opacity: 0.55;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 22px;
+      padding: 26px 22px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    .panel.fading-out {
+      opacity: 0;
+      transform: translateY(-8px);
+      pointer-events: none;
+    }
+
+    .guide-text {
+      font-size: 0.9rem;
+      line-height: 1.85;
+      color: var(--text-soft);
+      letter-spacing: 0.06em;
+      margin-bottom: 16px;
+    }
+
+    .themes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .theme-chip {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(180, 198, 245, 0.16);
+      color: var(--text-soft);
+      font-family: inherit;
+      font-size: 0.76rem;
+      letter-spacing: 0.06em;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .theme-chip:hover {
+      border-color: rgba(155, 231, 255, 0.4);
+      color: var(--text-main);
+    }
+
+    .theme-chip.active {
+      background: rgba(245, 214, 138, 0.14);
+      border-color: rgba(245, 214, 138, 0.55);
+      color: var(--gold);
+    }
+
+    textarea#releaseInput {
+      width: 100%;
+      min-height: 155px;
+      resize: vertical;
+      background: rgba(4, 8, 18, 0.55);
+      border: 1px solid rgba(165, 190, 255, 0.16);
+      border-radius: 14px;
+      padding: 16px;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.98rem;
+      line-height: 1.9;
+      letter-spacing: 0.05em;
+      outline: none;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    textarea#releaseInput::placeholder {
+      color: rgba(185, 200, 240, 0.34);
+    }
+
+    textarea#releaseInput:focus {
+      border-color: rgba(155, 231, 255, 0.45);
+      box-shadow: 0 0 0 3px rgba(155, 231, 255, 0.08);
+    }
+
+    .privacy-note {
+      margin-top: 10px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+    }
+
+    .actions {
+      margin-top: 20px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .release-btn {
+      background: linear-gradient(135deg, rgba(245, 214, 138, 0.22), rgba(155, 231, 255, 0.16));
+      border: 1px solid rgba(245, 214, 138, 0.52);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.95rem;
+      letter-spacing: 0.16em;
+      padding: 13px 32px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35), 0 0 24px rgba(245, 214, 138, 0.12);
+      transition: transform 0.2s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .release-btn:hover {
+      transform: translateY(-1px);
+      border-color: rgba(245, 214, 138, 0.85);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4), 0 0 32px rgba(245, 214, 138, 0.22);
+    }
+
+    .release-btn:active {
+      transform: scale(0.98);
+    }
+
+    .breath-phase {
+      display: none;
+      text-align: center;
+      padding: 48px 16px;
+      animation: fadeInSlow 0.9s ease forwards;
+    }
+
+    .breath-phase.active {
+      display: block;
+    }
+
+    .breath-orb {
+      width: 92px;
+      height: 92px;
+      margin: 0 auto 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(245, 214, 138, 0.38) 0%, rgba(155, 231, 255, 0.12) 55%, transparent 75%);
+      box-shadow: 0 0 40px rgba(245, 214, 138, 0.22);
+      animation: breathePulse 3.6s ease-in-out infinite;
+    }
+
+    .breath-label {
+      font-size: 1rem;
+      letter-spacing: 0.16em;
+      color: var(--text-soft);
+    }
+
+    .message-view {
+      display: none;
+      text-align: center;
+      padding: 16px 8px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 1.1s ease, transform 1.1s ease;
+    }
+
+    .message-view.active {
+      display: block;
+    }
+
+    .message-view.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .chapter-badge {
+      display: inline-block;
+      font-size: 0.76rem;
+      letter-spacing: 0.18em;
+      color: var(--gold);
+      margin-bottom: 18px;
+      opacity: 0.9;
+    }
+
+    .quote-text {
+      font-size: clamp(1.22rem, 3.6vw, 1.65rem);
+      font-weight: 500;
+      line-height: 1.95;
+      letter-spacing: 0.08em;
+      color: var(--text-main);
+      text-shadow: 0 0 28px rgba(185, 210, 255, 0.22);
+      margin-bottom: 34px;
+    }
+
+    .sub-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .ghost-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(175, 195, 245, 0.22);
+      color: var(--text-soft);
+      font-family: inherit;
+      font-size: 0.82rem;
+      letter-spacing: 0.12em;
+      padding: 10px 20px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+
+    .ghost-btn:hover {
+      border-color: rgba(245, 214, 138, 0.5);
+      color: var(--gold);
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      color: var(--text-muted);
+    }
+
+    @keyframes breathePulse {
+      0%, 100% {
+        transform: scale(0.86);
+        opacity: 0.55;
+      }
+      50% {
+        transform: scale(1.14);
+        opacity: 0.95;
+      }
+    }
+
+    @keyframes fadeInSlow {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="skyCanvas"></canvas>
+
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-title">手放しノート</div>
+        <div class="brand-sub">108の言葉・静かな夜空</div>
+      </div>
+      <button id="soundToggle" class="sound-btn" type="button" aria-pressed="false">鐘の音：ON</button>
+    </header>
+
+    <main>
+      <section id="writePanel" class="panel">
+        <p class="guide-text">
+          いま胸にあるモヤモヤや、抱えきれない想いをそのまま書いてください。<br />
+          夜空へ手放すと、言葉は星屑となって消え、今の君に必要な言葉が届きます。
+        </p>
+
+        <div class="themes" role="group" aria-label="手放したいテーマ">
+          <button class="theme-chip active" data-theme="all" type="button">おまかせ（108の言葉）</button>
+          <button class="theme-chip" data-theme="heart" type="button">心の重荷・呼吸</button>
+          <button class="theme-chip" data-theme="others" type="button">人間関係・評価</button>
+          <button class="theme-chip" data-theme="letgo" type="button">過去・執着</button>
+          <button class="theme-chip" data-theme="now" type="button">未来の不安・今</button>
+        </div>
+
+        <textarea
+          id="releaseInput"
+          placeholder="ここに書き出して、そっと息を吐いてください……（書かずにそのまま手放すこともできます）"
+        ></textarea>
+
+        <div class="privacy-note">※ 入力した内容はどこにも保存されません。手放した瞬間に消去されます。</div>
+
+        <div class="actions">
+          <button id="releaseBtn" class="release-btn" type="button">夜空へ手放す</button>
+        </div>
+      </section>
+
+      <section id="breathPhase" class="breath-phase" aria-live="polite">
+        <div class="breath-orb"></div>
+        <p class="breath-label">ゆっくり息を吐きながら、夜空へ見送ります……</p>
+      </section>
+
+      <section id="messageView" class="message-view" aria-live="polite">
+        <div id="chapterBadge" class="chapter-badge"></div>
+        <blockquote id="quoteText" class="quote-text"></blockquote>
+        <div class="sub-actions">
+          <button id="anotherQuoteBtn" class="ghost-btn" type="button">別の言葉を受け取る</button>
+          <button id="writeAgainBtn" class="ghost-btn" type="button">また書き出す</button>
+        </div>
+      </section>
+    </main>
+
+    <footer>握りしめている手を開いてごらん。そこに自由がある。</footer>
+  </div>
+
+  <script>
+    const CHAPTERS = [
+      {
+        id: 1,
+        name: "第一章：自分らしく生きる",
+        quotes: [
+          "君は君であればいい。誰かになろうとしなくていい。",
+          "自分を偽って得た安心に、本当の幸せはない。",
+          "君の人生を生きられるのは、君しかいない。",
+          "人と比べるのをやめたとき、自分の道が見えてくる。",
+          "誰かに認められるために、生きなくていい。",
+          "自分の心に嘘をつかないこと。それが本当の強さだ。",
+          "君の歩幅で歩きなさい。急ぐ必要はない。",
+          "自分を小さく見せて、誰かに合わせなくていい。",
+          "自分を大切にできない人が、どうして自分の人生を大切にできるだろう。",
+          "君が君らしく笑っている。それ以上に大切なことがあるかい？",
+          "自分の人生の主役を、誰かに譲ってはいけない。",
+          "ありのままの自分を受け入れたとき、人生は軽くなる。"
+        ]
+      },
+      {
+        id: 2,
+        name: "第二章：今を生きる",
+        quotes: [
+          "今を楽しんでいるかい？未来の心配で今日を失っていないかい？",
+          "今日という日は、二度と戻ってこない。",
+          "幸せになる日を待たなくていい。今、幸せを感じなさい。",
+          "先のことは先のこと。今できることを精一杯やりなさい。",
+          "いつかやろうではなく、今やろう。",
+          "過ぎた時間を悔やむより、これからの時間を大切にしなさい。",
+          "何も起こらない一日にも、かけがえのない幸せがある。",
+          "今日を生きることを忘れて、明日ばかり見ていないかい？",
+          "一つひとつを丁寧に。それが人生を豊かにする。",
+          "特別なことをしなくても、心が満たされる日はある。",
+          "今この瞬間に、君の人生がある。",
+          "今日一日、自分に正直に生きてごらん。"
+        ]
+      },
+      {
+        id: 3,
+        name: "第三章：心を整える",
+        quotes: [
+          "心が騒いでいるときは、答えを出そうとしなくていい。",
+          "まず息を吐きなさい。答えは静けさの中にある。",
+          "身体の力を抜きなさい。頑張ることだけが生きることではない。",
+          "心を整えるとは、何かを足すことではなく、余計なものを手放すこと。",
+          "沈黙を恐れなくていい。静けさの中で本当の自分に出会える。",
+          "心が乱れたら、外を見るのをやめて、自分の内側を見つめなさい。",
+          "一分間、何も考えずに息を吐いてごらん。",
+          "急がなくていい。心が落ち着けば、自然に道が見えてくる。",
+          "何も考えない時間も、人生には必要だ。",
+          "心の平安は、誰かが与えてくれるものではない。",
+          "身体は魂の乗り物。大切に扱いなさい。",
+          "静かな心には、小さな幸せも大きく映る。"
+        ]
+      },
+      {
+        id: 4,
+        name: "第四章：他人に振り回されない",
+        quotes: [
+          "他人のせいにした瞬間、自分の人生のハンドルを手放している。",
+          "人を変えようとする前に、自分の心を見つめてごらん。",
+          "他人の評価で、君の価値が決まるわけではない。",
+          "誰かの機嫌を取るために、自分の心を犠牲にしてはいけない。",
+          "人には人の道がある。君には君の道がある。",
+          "批判する人の言葉を、すべて心に入れる必要はない。",
+          "相手を理解できなくても、相手を変える必要はない。",
+          "自分の正しさを証明するために、心をすり減らしていないかい？",
+          "誰かと争うより、自分の心の平和を選びなさい。",
+          "他人の人生を背負う前に、自分の人生を生きなさい。",
+          "人に合わせることと、人を大切にすることは違う。",
+          "君の心まで、誰かに支配させてはいけない。"
+        ]
+      },
+      {
+        id: 5,
+        name: "第五章：手放すこと",
+        quotes: [
+          "握りしめている手を開いてごらん。そこに自由がある。",
+          "執着を手放すことは、諦めることではない。",
+          "過去は変えられない。でも過去への向き合い方は変えられる。",
+          "すべてを思い通りにしようとするから、苦しくなる。",
+          "必要のない荷物まで、背負っていないかい？",
+          "手放したとき、初めて見えてくるものがある。",
+          "失うことを恐れて、本当に大切なものを見失わないように。",
+          "変えられないものを受け入れる。それも大きな力だ。",
+          "何も持たない心には、無限の可能性がある。",
+          "追いかけるのをやめたとき、自然に訪れるものもある。",
+          "過去に縛られず、未来に怯えず、今を生きなさい。",
+          "手放す勇気が、君を自由にする。"
+        ]
+      },
+      {
+        id: 6,
+        name: "第六章：愛と人とのつながり",
+        quotes: [
+          "人のために生きる前に、自分を大切にすることを忘れないで。",
+          "本当の優しさは、自分を犠牲にすることではない。",
+          "相手を変えずに、その人の存在を認めてごらん。",
+          "誰かの話を、心で聴いてごらん。",
+          "言葉にしなくても、伝わる愛がある。",
+          "一人で頑張らなくていい。人は支え合って生きている。",
+          "与えることを喜びなさい。でも受け取ることも忘れずに。",
+          "本当に大切なものは、何があっても守りなさい。",
+          "優しさには、強さが必要だ。",
+          "人を大切にするように、自分の心も大切にしなさい。",
+          "出会いには意味がある。そこから何を学ぶかは君次第。",
+          "愛とは、相手を自分の思い通りにしないこと。"
+        ]
+      },
+      {
+        id: 7,
+        name: "第七章：自分の道を歩く",
+        quotes: [
+          "正しい道は、やさしく美しい。",
+          "周りが進んでいても、君は君の道を歩けばいい。",
+          "人生に遅すぎるということはない。",
+          "頭で考えすぎず、腹に聞いてごらん。",
+          "心が「うん」と言ったなら、一歩踏み出してみなさい。",
+          "迷うことは悪いことではない。迷いの中にも学びがある。",
+          "自分の実力の中で楽しみなさい。無理をする必要はない。",
+          "小さな一歩を大切に。道は歩いた先にできていく。",
+          "組織に使われるな。自分の人生のハンドルをしっかり握りなさい。",
+          "誰かの地図ではなく、自分の心を道しるべにしなさい。",
+          "立ち止まることも、前に進むための大切な時間だ。",
+          "自分の選択に責任を持つことが、自由への第一歩だ。"
+        ]
+      },
+      {
+        id: 8,
+        name: "第八章：無為自然と宇宙",
+        quotes: [
+          "無理に咲こうとしなくていい。花には花の時がある。",
+          "自然は急がない。それでもすべてを育てていく。",
+          "流れに逆らうばかりが、強さではない。",
+          "何もしない時間にも、人生は静かに動いている。",
+          "自然に任せることと、何もしないことは違う。",
+          "自分にできることを精一杯やり、結果は天に委ねなさい。",
+          "宇宙は君の思い通りにはならない。でも君を生かしている。",
+          "風を止めることはできない。けれど風と共に歩くことはできる。",
+          "大きな流れの中で、小さな自分を信じてごらん。",
+          "すべてを理解しなくても、人生を信頼していい。",
+          "君は一人で生きているのではない。いつも何かに支えられている。",
+          "あるがままを受け入れたとき、自然な力が動き始める。"
+        ]
+      },
+      {
+        id: 9,
+        name: "第九章：魂と目覚め",
+        quotes: [
+          "君の中には、まだ気づいていない光がある。",
+          "真我は、君が立ち上がるのを待っている。",
+          "外側に答えを探し続けても、本当の答えは内側にある。",
+          "君は何者かにならなくても、すでに尊い存在だ。",
+          "魂を磨くとは、自分を飾ることではなく、余計なものを取り除くこと。",
+          "何かを証明しなくても、君はここに存在している。",
+          "本当の豊かさは、持っているものの数では決まらない。",
+          "人生の意味を探すより、今を深く味わってごらん。",
+          "生まれるとき、人は息を吸う。旅立つとき、人は息を吐く。",
+          "目を閉じてごらん。そこには、いつも君自身がいる。",
+          "君が幸せなら、それでよい。",
+          "たのしいかい！それが、今日を生きる一番大切な問いだ。"
+        ]
+      }
+    ];
+
+    const THEME_CHAPTERS = {
+      all: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+      heart: [3, 8, 9],
+      others: [4, 6, 1],
+      letgo: [5, 3, 8],
+      now: [2, 7, 9]
+    };
+
+    const canvas = document.getElementById("skyCanvas");
+    const ctx = canvas.getContext("2d");
+    let width = 0;
+    let height = 0;
+    let stars = [];
+    let stardust = [];
+    let shootingStars = [];
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const starCount = Math.min(150, Math.floor((width * height) / 7500));
+      stars = Array.from({ length: starCount }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 1.55 + 0.35,
+        baseAlpha: Math.random() * 0.65 + 0.2,
+        speed: Math.random() * 0.018 + 0.005,
+        phase: Math.random() * Math.PI * 2
+      }));
+    }
+
+    function spawnStardustFromInput(text) {
+      const rect = releaseInput.getBoundingClientRect();
+      const charCount = Math.min(Math.max(text.trim().length, 18), 110);
+      const particleCount = Math.min(120, Math.floor(charCount * 1.15));
+
+      for (let i = 0; i < particleCount; i++) {
+        const isGold = Math.random() > 0.35;
+        stardust.push({
+          x: rect.left + 20 + Math.random() * Math.max(40, rect.width - 40),
+          y: rect.top + 16 + Math.random() * Math.max(40, rect.height - 32),
+          vx: (Math.random() - 0.5) * 1.1,
+          vy: -(Math.random() * 1.8 + 0.7),
+          size: Math.random() * 2.6 + 1.0,
+          alpha: 1,
+          decay: Math.random() * 0.009 + 0.005,
+          swayPhase: Math.random() * Math.PI * 2,
+          color: isGold ? "245, 214, 138" : "155, 231, 255"
+        });
+      }
+    }
+
+    function maybeSpawnShootingStar() {
+      if (shootingStars.length < 2 && Math.random() < 0.004) {
+        shootingStars.push({
+          x: Math.random() * width * 0.75 + width * 0.1,
+          y: Math.random() * height * 0.35,
+          vx: -(Math.random() * 4 + 4),
+          vy: Math.random() * 2.2 + 1.8,
+          life: 1,
+          decay: 0.018
+        });
+      }
+    }
+
+    function renderSky() {
+      ctx.clearRect(0, 0, width, height);
+
+      for (const s of stars) {
+        s.phase += s.speed;
+        const alpha = s.baseAlpha + Math.sin(s.phase) * 0.22;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(232, 240, 255, ${Math.max(0.06, Math.min(1, alpha))})`;
+        ctx.fill();
+      }
+
+      maybeSpawnShootingStar();
+      for (let i = shootingStars.length - 1; i >= 0; i--) {
+        const st = shootingStars[i];
+        st.x += st.vx;
+        st.y += st.vy;
+        st.life -= st.decay;
+        if (st.life <= 0) {
+          shootingStars.splice(i, 1);
+          continue;
+        }
+        const grad = ctx.createLinearGradient(st.x, st.y, st.x - st.vx * 12, st.y - st.vy * 12);
+        grad.addColorStop(0, `rgba(245, 214, 138, ${st.life * 0.9})`);
+        grad.addColorStop(1, "rgba(245, 214, 138, 0)");
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(st.x, st.y);
+        ctx.lineTo(st.x - st.vx * 12, st.y - st.vy * 12);
+        ctx.stroke();
+      }
+
+      for (let i = stardust.length - 1; i >= 0; i--) {
+        const p = stardust[i];
+        p.swayPhase += 0.04;
+        p.x += p.vx + Math.sin(p.swayPhase) * 0.45;
+        p.y += p.vy;
+        p.vy *= 0.992;
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0 || p.y < -20) {
+          stardust.splice(i, 1);
+          continue;
+        }
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${p.color}, ${p.alpha})`;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * 2.4, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${p.color}, ${p.alpha * 0.18})`;
+        ctx.fill();
+      }
+
+      requestAnimationFrame(renderSky);
+    }
+
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playChime() {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        const now = audioCtx.currentTime;
+        const partials = [
+          { freq: 528, gain: 0.12, duration: 3.4 },
+          { freq: 792, gain: 0.045, duration: 2.2 },
+          { freq: 1056, gain: 0.025, duration: 1.5 }
+        ];
+
+        partials.forEach(({ freq, gain, duration }) => {
+          const osc = audioCtx.createOscillator();
+          const gainNode = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now);
+
+          gainNode.gain.setValueAtTime(0.0001, now);
+          gainNode.gain.exponentialRampToValueAtTime(gain, now + 0.03);
+          gainNode.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          osc.connect(gainNode);
+          gainNode.connect(audioCtx.destination);
+
+          osc.start(now);
+          osc.stop(now + duration + 0.05);
+        });
+      } catch (_) {
+        // 音声再生非対応環境でも動作を継続
+      }
+    }
+
+    const writePanel = document.getElementById("writePanel");
+    const breathPhase = document.getElementById("breathPhase");
+    const messageView = document.getElementById("messageView");
+    const releaseInput = document.getElementById("releaseInput");
+    const releaseBtn = document.getElementById("releaseBtn");
+    const anotherQuoteBtn = document.getElementById("anotherQuoteBtn");
+    const writeAgainBtn = document.getElementById("writeAgainBtn");
+    const chapterBadge = document.getElementById("chapterBadge");
+    const quoteText = document.getElementById("quoteText");
+    const soundToggle = document.getElementById("soundToggle");
+    const themeChips = document.querySelectorAll(".theme-chip");
+
+    let selectedTheme = "all";
+    let lastQuoteKey = "";
+
+    themeChips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        themeChips.forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        selectedTheme = chip.dataset.theme;
+      });
+    });
+
+    soundToggle.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundToggle.textContent = soundEnabled ? "鐘の音：ON" : "鐘の音：OFF";
+      soundToggle.classList.toggle("muted", !soundEnabled);
+      soundToggle.setAttribute("aria-pressed", String(!soundEnabled));
+      if (soundEnabled) playChime();
+    });
+
+    function pickQuote() {
+      const allowedIds = THEME_CHAPTERS[selectedTheme] || THEME_CHAPTERS.all;
+      const pool = [];
+      CHAPTERS.forEach((ch) => {
+        if (allowedIds.includes(ch.id)) {
+          ch.quotes.forEach((q, idx) => {
+            pool.push({ chapterName: ch.name, quote: q, key: `${ch.id}-${idx}` });
+          });
+        }
+      });
+
+      let chosen = pool[Math.floor(Math.random() * pool.length)];
+      if (pool.length > 1 && chosen.key === lastQuoteKey) {
+        chosen = pool[(pool.indexOf(chosen) + 1) % pool.length];
+      }
+      lastQuoteKey = chosen.key;
+      return chosen;
+    }
+
+    function showQuote() {
+      const item = pickQuote();
+      messageView.classList.remove("visible");
+      chapterBadge.textContent = item.chapterName;
+      quoteText.textContent = item.quote;
+      messageView.classList.add("active");
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          messageView.classList.add("visible");
+        });
+      });
+    }
+
+    releaseBtn.addEventListener("click", () => {
+      const rawText = releaseInput.value;
+      spawnStardustFromInput(rawText);
+      playChime();
+
+      // 入力内容を即座に消去
+      releaseInput.value = "";
+
+      writePanel.classList.add("fading-out");
+
+      setTimeout(() => {
+        writePanel.style.display = "none";
+        breathPhase.classList.add("active");
+      }, 420);
+
+      setTimeout(() => {
+        breathPhase.classList.remove("active");
+        showQuote();
+      }, 2200);
+    });
+
+    anotherQuoteBtn.addEventListener("click", () => {
+      playChime();
+      showQuote();
+    });
+
+    writeAgainBtn.addEventListener("click", () => {
+      messageView.classList.remove("visible");
+      setTimeout(() => {
+        messageView.classList.remove("active");
+        writePanel.style.display = "block";
+        requestAnimationFrame(() => {
+          writePanel.classList.remove("fading-out");
+          releaseInput.focus();
+        });
+      }, 320);
+    });
+
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+    renderSky();
+  </script>
+</body>
+</html>
